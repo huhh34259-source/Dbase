@@ -1,0 +1,326 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidMaterial(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.nama is string && data.nama.size() >= 1 && data.nama.size() <= 150 &&
+             data.kategori is string && data.kategori.size() >= 1 && data.kategori.size() <= 80 &&
+             data.stok is number && data.stok >= 0 && data.stok <= 100000000 &&
+             data.stokMinimum is number && data.stokMinimum >= 0 && data.stokMinimum <= 100000000 &&
+             data.satuan is string && data.satuan.size() >= 1 && data.satuan.size() <= 40 &&
+             data.gudang is string && data.gudang.size() >= 1 && data.gudang.size() <= 100 &&
+             data.rak is string && data.rak.size() >= 1 && data.rak.size() <= 60 &&
+             data.bin is string && data.bin.size() >= 1 && data.bin.size() <= 60 &&
+             data.hpp is number && data.hpp >= 0 && data.hpp <= 100000000000 &&
+             data.deleted is bool &&
+             isOptionalString(data, 'barcode', 128) &&
+             isOptionalString(data, 'supplierName', 150) &&
+             isOptionalString(data, 'tanggalKadaluarsa', 40) &&
+             isOptionalString(data, 'fotoUri', 500) &&
+             isOptionalString(data, 'syncStatus', 40) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMovement(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.bahanId is string && data.bahanId.size() >= 1 && data.bahanId.size() <= 128 &&
+             data.bahanNama is string && data.bahanNama.size() >= 1 && data.bahanNama.size() <= 150 &&
+             data.tipe in ['MASUK', 'KELUAR', 'OPNAME', 'ADJUSTMENT'] &&
+             data.jumlah is number && data.jumlah >= 0 && data.jumlah <= 100000000 &&
+             data.satuan is string && data.satuan.size() >= 1 && data.satuan.size() <= 40 &&
+             data.stokSebelum is number && data.stokSebelum >= 0 && data.stokSebelum <= 100000000 &&
+             data.stokSesudah is number && data.stokSesudah >= 0 && data.stokSesudah <= 100000000 &&
+             data.lokasiGudang is string && data.lokasiGudang.size() >= 1 && data.lokasiGudang.size() <= 200 &&
+             data.actorEmail is string && data.actorEmail.size() >= 1 && data.actorEmail.size() <= 150 &&
+             data.actorRole in ['ADMIN', 'STAFF'] &&
+             data.approvalStatus in ['APPROVED', 'PENDING_APPROVAL', 'REJECTED'] &&
+             data.timestampMs is int && data.timestampMs >= 0 &&
+             isOptionalString(data, 'catatan', 500) &&
+             isOptionalString(data, 'approvedBy', 150) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSupplier(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.nama is string && data.nama.size() >= 1 && data.nama.size() <= 150 &&
+             data.leadTimeHari is int && data.leadTimeHari >= 1 && data.leadTimeHari <= 3650 &&
+             isOptionalString(data, 'kategoriUtama', 100) &&
+             isOptionalString(data, 'phoneWa', 40) &&
+             isOptionalString(data, 'email', 150) &&
+             isOptionalString(data, 'alamat', 300) &&
+             isOptionalString(data, 'catatan', 500) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPurchase(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.supplierId is string && data.supplierId.size() >= 1 && data.supplierId.size() <= 128 &&
+             data.supplierNama is string && data.supplierNama.size() >= 1 && data.supplierNama.size() <= 150 &&
+             data.bahanId is string && data.bahanId.size() >= 1 && data.bahanId.size() <= 128 &&
+             data.bahanNama is string && data.bahanNama.size() >= 1 && data.bahanNama.size() <= 150 &&
+             data.qty is number && data.qty > 0 && data.qty <= 100000000 &&
+             data.satuan is string && data.satuan.size() >= 1 && data.satuan.size() <= 40 &&
+             data.hargaPerUnit is number && data.hargaPerUnit >= 0 && data.hargaPerUnit <= 100000000000 &&
+             data.totalHarga is number && data.totalHarga >= 0 && data.totalHarga <= 1000000000000 &&
+             data.tanggalMs is int && data.tanggalMs >= 0 &&
+             data.actorEmail is string && data.actorEmail.size() >= 1 && data.actorEmail.size() <= 150 &&
+             isOptionalString(data, 'noReferensi', 100) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidOpname(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.bahanId is string && data.bahanId.size() >= 1 && data.bahanId.size() <= 128 &&
+             data.bahanNama is string && data.bahanNama.size() >= 1 && data.bahanNama.size() <= 150 &&
+             data.gudang is string && data.gudang.size() >= 1 && data.gudang.size() <= 100 &&
+             data.rakBin is string && data.rakBin.size() >= 1 && data.rakBin.size() <= 120 &&
+             data.stokSistem is number && data.stokSistem >= 0 && data.stokSistem <= 100000000 &&
+             data.stokFisik is number && data.stokFisik >= 0 && data.stokFisik <= 100000000 &&
+             data.selisih is number && data.selisih >= -100000000 && data.selisih <= 100000000 &&
+             data.nilaiSelisih is number &&
+             data.satuan is string && data.satuan.size() >= 1 && data.satuan.size() <= 40 &&
+             data.actorEmail is string && data.actorEmail.size() >= 1 && data.actorEmail.size() <= 150 &&
+             data.timestampMs is int && data.timestampMs >= 0 &&
+             isOptionalString(data, 'catatan', 500) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidActivityLog(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.actorEmail is string && data.actorEmail.size() >= 1 && data.actorEmail.size() <= 150 &&
+             data.actorRole in ['ADMIN', 'STAFF'] &&
+             data.action is string && data.action.size() >= 1 && data.action.size() <= 80 &&
+             data.targetName is string && data.targetName.size() >= 1 && data.targetName.size() <= 150 &&
+             data.timestampMs is int && data.timestampMs >= 0 &&
+             isOptionalString(data, 'detail', 500) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidTeamMember(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.memberEmail is string && data.memberEmail.size() >= 3 && data.memberEmail.size() <= 150 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+             data.role in ['ADMIN', 'STAFF'] &&
+             data.assignedGudang is string && data.assignedGudang.size() >= 1 && data.assignedGudang.size() <= 100 &&
+             data.active is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list, create, update, delete: if false;
+
+      match /materials/{materialId} {
+        allow get: if isOwner(userId) && isValidId(materialId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(materialId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'nama', 'kategori', 'stok', 'stokMinimum', 'satuan',
+                           'gudang', 'rak', 'bin', 'hpp', 'deleted', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'barcode', 'nama', 'kategori', 'stok', 'stokMinimum', 'satuan',
+                           'gudang', 'rak', 'bin', 'hpp', 'supplierName', 'tanggalKadaluarsa',
+                           'fotoUri', 'syncStatus', 'deleted', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidMaterial(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(materialId) &&
+                         isValidMaterial(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'barcode', 'nama', 'kategori', 'stok', 'stokMinimum', 'satuan',
+                           'gudang', 'rak', 'bin', 'hpp', 'supplierName', 'tanggalKadaluarsa',
+                           'fotoUri', 'syncStatus', 'deleted', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(materialId);
+      }
+
+      match /movements/{movementId} {
+        allow get: if isOwner(userId) && isValidId(movementId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(movementId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'bahanId', 'bahanNama', 'tipe', 'jumlah', 'satuan',
+                           'stokSebelum', 'stokSesudah', 'lokasiGudang', 'actorEmail',
+                           'actorRole', 'approvalStatus', 'timestampMs', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'bahanId', 'bahanNama', 'tipe', 'jumlah', 'satuan',
+                           'stokSebelum', 'stokSesudah', 'lokasiGudang', 'catatan', 'actorEmail',
+                           'actorRole', 'approvalStatus', 'approvedBy', 'timestampMs', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidMovement(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(movementId) &&
+                         isValidMovement(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'approvalStatus', 'stokSesudah', 'approvedBy', 'catatan', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(movementId);
+      }
+
+      match /suppliers/{supplierId} {
+        allow get: if isOwner(userId) && isValidId(supplierId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(supplierId) &&
+                         incoming().keys().hasAll(['userId', 'nama', 'leadTimeHari', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'nama', 'kategoriUtama', 'phoneWa', 'email',
+                           'alamat', 'leadTimeHari', 'catatan', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidSupplier(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(supplierId) &&
+                         isValidSupplier(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'nama', 'kategoriUtama', 'phoneWa', 'email',
+                           'alamat', 'leadTimeHari', 'catatan', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(supplierId);
+      }
+
+      match /purchases/{purchaseId} {
+        allow get: if isOwner(userId) && isValidId(purchaseId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(purchaseId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'supplierId', 'supplierNama', 'bahanId', 'bahanNama',
+                           'qty', 'satuan', 'hargaPerUnit', 'totalHarga', 'tanggalMs',
+                           'actorEmail', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'supplierId', 'supplierNama', 'bahanId', 'bahanNama',
+                           'qty', 'satuan', 'hargaPerUnit', 'totalHarga', 'noReferensi',
+                           'tanggalMs', 'actorEmail', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidPurchase(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(purchaseId) &&
+                         isValidPurchase(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'noReferensi', 'qty', 'hargaPerUnit', 'totalHarga', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(purchaseId);
+      }
+
+      match /opnames/{opnameId} {
+        allow get: if isOwner(userId) && isValidId(opnameId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(opnameId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'bahanId', 'bahanNama', 'gudang', 'rakBin',
+                           'stokSistem', 'stokFisik', 'selisih', 'nilaiSelisih', 'satuan',
+                           'actorEmail', 'timestampMs', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'bahanId', 'bahanNama', 'gudang', 'rakBin',
+                           'stokSistem', 'stokFisik', 'selisih', 'nilaiSelisih', 'satuan',
+                           'catatan', 'actorEmail', 'timestampMs', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidOpname(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(opnameId) &&
+                         isValidOpname(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'stokFisik', 'selisih', 'nilaiSelisih', 'catatan', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(opnameId);
+      }
+
+      match /activity_logs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'actorEmail', 'actorRole', 'action',
+                           'targetName', 'timestampMs', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'actorEmail', 'actorRole', 'action',
+                           'targetName', 'detail', 'timestampMs', 'createdAt'
+                         ]) &&
+                         isValidActivityLog(incoming(), userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+
+      match /team_members/{memberId} {
+        allow get: if isOwner(userId) && isValidId(memberId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(memberId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'memberEmail', 'displayName', 'role',
+                           'assignedGudang', 'active', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'memberEmail', 'displayName', 'role',
+                           'assignedGudang', 'active', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTeamMember(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(memberId) &&
+                         isValidTeamMember(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'role', 'assignedGudang', 'active', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(memberId);
+      }
+    }
+  }
+}

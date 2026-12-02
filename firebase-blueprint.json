@@ -1,0 +1,195 @@
+{
+  "entities": {
+    "Material": {
+      "title": "Material",
+      "description": "Raw material inventory record stored per warehouse/rack/bin under an owner account.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the workspace owner." },
+        "barcode": { "type": "string", "description": "Optional barcode or QR code." },
+        "nama": { "type": "string", "description": "Material name." },
+        "kategori": { "type": "string", "description": "Material category." },
+        "stok": { "type": "number", "description": "Current stock quantity." },
+        "stokMinimum": { "type": "number", "description": "Reorder threshold stock quantity." },
+        "satuan": { "type": "string", "description": "Unit of measure (e.g., kg, L, pcs)." },
+        "gudang": { "type": "string", "description": "Warehouse name." },
+        "rak": { "type": "string", "description": "Rack code." },
+        "bin": { "type": "string", "description": "Bin code." },
+        "hpp": { "type": "number", "description": "Cost of goods per unit in IDR." },
+        "supplierName": { "type": "string", "description": "Primary supplier name." },
+        "tanggalKadaluarsa": { "type": "string", "description": "Expiry date in yyyy-MM-dd format." },
+        "fotoUri": { "type": "string", "description": "Local or remote photo reference." },
+        "syncStatus": { "type": "string", "description": "Google Sheets sync state label." },
+        "deleted": { "type": "boolean", "description": "Soft-delete flag." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on last update (FieldValue.serverTimestamp())." }
+      },
+      "required": [
+        "userId", "nama", "kategori", "stok", "stokMinimum", "satuan",
+        "gudang", "rak", "bin", "hpp", "deleted", "createdAt", "updatedAt"
+      ]
+    },
+    "StockMovement": {
+      "title": "StockMovement",
+      "description": "Stock in/out/opname movement record with Admin approval workflow.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "bahanId": { "type": "string" },
+        "bahanNama": { "type": "string" },
+        "tipe": { "type": "string", "enum": ["MASUK", "KELUAR", "OPNAME", "ADJUSTMENT"] },
+        "jumlah": { "type": "number" },
+        "satuan": { "type": "string" },
+        "stokSebelum": { "type": "number" },
+        "stokSesudah": { "type": "number" },
+        "lokasiGudang": { "type": "string" },
+        "catatan": { "type": "string" },
+        "actorEmail": { "type": "string" },
+        "actorRole": { "type": "string", "enum": ["ADMIN", "STAFF"] },
+        "approvalStatus": { "type": "string", "enum": ["APPROVED", "PENDING_APPROVAL", "REJECTED"] },
+        "approvedBy": { "type": "string" },
+        "timestampMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "bahanId", "bahanNama", "tipe", "jumlah", "satuan",
+        "stokSebelum", "stokSesudah", "lokasiGudang", "actorEmail",
+        "actorRole", "approvalStatus", "timestampMs", "createdAt", "updatedAt"
+      ]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "Supplier master data with WhatsApp/Email contact and lead time.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "nama": { "type": "string" },
+        "kategoriUtama": { "type": "string" },
+        "phoneWa": { "type": "string" },
+        "email": { "type": "string" },
+        "alamat": { "type": "string" },
+        "leadTimeHari": { "type": "integer" },
+        "catatan": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "nama", "leadTimeHari", "createdAt", "updatedAt"]
+    },
+    "Purchase": {
+      "title": "Purchase",
+      "description": "Purchase order transaction updating weighted-average HPP.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "supplierId": { "type": "string" },
+        "supplierNama": { "type": "string" },
+        "bahanId": { "type": "string" },
+        "bahanNama": { "type": "string" },
+        "qty": { "type": "number" },
+        "satuan": { "type": "string" },
+        "hargaPerUnit": { "type": "number" },
+        "totalHarga": { "type": "number" },
+        "noReferensi": { "type": "string" },
+        "tanggalMs": { "type": "integer" },
+        "actorEmail": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "supplierId", "supplierNama", "bahanId", "bahanNama",
+        "qty", "satuan", "hargaPerUnit", "totalHarga", "tanggalMs",
+        "actorEmail", "createdAt", "updatedAt"
+      ]
+    },
+    "StockOpname": {
+      "title": "StockOpname",
+      "description": "Physical stock audit entry comparing system vs actual counts.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "bahanId": { "type": "string" },
+        "bahanNama": { "type": "string" },
+        "gudang": { "type": "string" },
+        "rakBin": { "type": "string" },
+        "stokSistem": { "type": "number" },
+        "stokFisik": { "type": "number" },
+        "selisih": { "type": "number" },
+        "nilaiSelisih": { "type": "number" },
+        "satuan": { "type": "string" },
+        "catatan": { "type": "string" },
+        "actorEmail": { "type": "string" },
+        "timestampMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "bahanId", "bahanNama", "gudang", "rakBin",
+        "stokSistem", "stokFisik", "selisih", "nilaiSelisih", "satuan",
+        "actorEmail", "timestampMs", "createdAt", "updatedAt"
+      ]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Immutable warehouse audit trail entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "actorEmail": { "type": "string" },
+        "actorRole": { "type": "string", "enum": ["ADMIN", "STAFF"] },
+        "action": { "type": "string" },
+        "targetName": { "type": "string" },
+        "detail": { "type": "string" },
+        "timestampMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "actorEmail", "actorRole", "action", "targetName", "timestampMs", "createdAt"]
+    },
+    "TeamMember": {
+      "title": "TeamMember",
+      "description": "Multi-user role assignment entry for Admin/Staff warehouse operators.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "memberEmail": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["ADMIN", "STAFF"] },
+        "assignedGudang": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "memberEmail", "displayName", "role", "assignedGudang", "active", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/materials/{materialId}": {
+      "schema": { "$ref": "#/entities/Material" },
+      "description": "Owner-scoped raw material records synced with Room and Google Sheets."
+    },
+    "/users/{userId}/movements/{movementId}": {
+      "schema": { "$ref": "#/entities/StockMovement" },
+      "description": "Owner-scoped stock movement history and large-out approvals."
+    },
+    "/users/{userId}/suppliers/{supplierId}": {
+      "schema": { "$ref": "#/entities/Supplier" },
+      "description": "Owner-scoped supplier directory."
+    },
+    "/users/{userId}/purchases/{purchaseId}": {
+      "schema": { "$ref": "#/entities/Purchase" },
+      "description": "Owner-scoped purchase records."
+    },
+    "/users/{userId}/opnames/{opnameId}": {
+      "schema": { "$ref": "#/entities/StockOpname" },
+      "description": "Owner-scoped stock opname records."
+    },
+    "/users/{userId}/activity_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Owner-scoped warehouse activity audit log."
+    },
+    "/users/{userId}/team_members/{memberId}": {
+      "schema": { "$ref": "#/entities/TeamMember" },
+      "description": "Owner-scoped Admin/Staff member role assignments."
+    }
+  }
+}

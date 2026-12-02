@@ -1,0 +1,6 @@
+{
+  "name": "GudangBahan",
+  "description": "Aplikasi manajemen database bahan baku dan lokasi gudang lengkap terintegrasi Google Sheets & Google Drive dengan mode offline, scan barcode/QR, peta rak visual, stock opname, HPP supplier, approval stok keluar, dan ekspor laporan PDF/XLSX/CSV.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
